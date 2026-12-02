@@ -1,0 +1,2031 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CeroCo — Prevención de Monóxido de Carbono, Gemelo Digital 3D e Inversión</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js + OrbitControls para el Gemelo Digital 3D -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <!-- Google Fonts: Plus Jakarta Sans y JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* Estética oscura principal y tipografía base en disposición vertical */
+    body {
+      background-color: #0A0A0A;
+      color: #F4F4F5;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+    }
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .card-surface {
+      background-color: #141414;
+      border: 1px solid #262626;
+    }
+    .card-elevated {
+      background-color: #18181B;
+      border: 1px solid #2E2E32;
+    }
+    /* Ocultar flechas nativas en inputs numéricos */
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type=number] {
+      -moz-appearance: textfield;
+    }
+    /* Estilos del Gemelo Digital 3D */
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #38bdf8;
+      cursor: pointer;
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.6);
+    }
+    .lab-grid-3d {
+      background-color: #0b0f13;
+      background-image:
+        radial-gradient(circle at 50% 48%, rgba(56, 189, 248, 0.12) 0%, transparent 62%),
+        linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 36px 36px, 36px 36px;
+    }
+    #viewer3d-canvas-wrap {
+      cursor: grab;
+      touch-action: none;
+    }
+    #viewer3d-canvas-wrap:active {
+      cursor: grabbing;
+    }
+    .glass-3d-hud {
+      background: rgba(15, 21, 26, 0.86);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    .hud-3d-hidden {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      transform: translateY(8px) scale(0.97) !important;
+    }
+    .hotspot-3d-pin {
+      position: absolute;
+      width: 28px;
+      height: 28px;
+      transform: translate(-50%, -50%);
+      z-index: 15;
+      cursor: pointer;
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .hotspot-3d-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      border: 1.5px solid #38bdf8;
+      animation: pinPulse3D 2.2s infinite cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .hotspot-3d-core {
+      width: 10px;
+      height: 10px;
+      border-radius: 9999px;
+      background-color: #38bdf8;
+      border: 2px solid #0b0f13;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.9);
+      transition: transform 0.18s ease, background-color 0.18s ease;
+    }
+    .hotspot-3d-pin:hover .hotspot-3d-core,
+    .hotspot-3d-pin.active .hotspot-3d-core {
+      transform: scale(1.35);
+      background-color: #ffffff;
+    }
+    .hotspot-3d-label {
+      position: absolute;
+      left: 30px;
+      white-space: nowrap;
+      background: rgba(11, 15, 19, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      color: #e2e8f0;
+        .lab-grid-3d {
+            background-color: #0b0f13;
+            background-image:
+                radial-gradient(circle at 50% 48%, rgba(56, 189, 248, 0.12) 0%, transparent 62%),
+                linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 100% 100%, 36px 36px, 36px 36px;
+        }
+        #viewer3d-canvas-wrap {
+            cursor: grab;
+            touch-action: none;
+        }
+        #viewer3d-canvas-wrap:active {
+            cursor: grabbing;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-red-500 selection:text-white">
+
+  <!-- 1) Barra de navegación superior fija -->
+  <header class="sticky top-0 z-50 bg-[#0A0A0A]/90 backdrop-blur-md border-b border-[#222222]">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <a href="#" class="flex items-center gap-2.5">
+        <span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>
+        <span class="font-bold tracking-tight text-white text-base">Cero<span class="text-zinc-400 font-normal">Co</span></span>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-8 text-sm text-zinc-400">
+        <a href="#informacion" class="hover:text-white transition-colors">¿Qué es el CO?</a>
+        <a href="#sintomas" class="hover:text-white transition-colors">Síntomas y Protocolo</a>
+        <a href="#producto" class="hover:text-white transition-colors">Dispositivo ($32.000)</a>
+        <a href="#accion" class="hover:text-white transition-colors">Comprar Acción ($3.250)</a>
+      </nav>
+
+      <div class="flex items-center gap-3">
+        <button type="button" onclick="scrollToSection('producto')" class="text-xs font-mono-tech bg-[#18181B] hover:bg-[#222226] border border-[#2E2E32] text-zinc-200 px-3 py-2 rounded-lg transition-colors flex items-center gap-2 cursor-pointer">
+          <span>Carrito</span>
+          <span id="nav-cart-count" class="bg-red-600 text-white font-bold px-1.5 py-0.5 rounded text-[11px]">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 2) Hero Principal e Información Esencial sobre el Monóxido de Carbono -->
+  <section class="border-b border-[#1E1E1E]">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-16 md:py-24">
+      <div class="max-w-3xl">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#161616] border border-[#2A2A2A] text-xs font-mono-tech text-amber-400 mb-6">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+          PREVENCIÓN Y DETECCIÓN TEMPRANA EN EL HOGAR
+        </div>
+        <h1 class="text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight text-white leading-[1.08] mb-6">
+          El monóxido de carbono no se ve ni se huele. Detectarlo a tiempo salva vidas.
+        </h1>
+        <p class="text-lg text-zinc-400 leading-relaxed mb-8 max-w-2xl">
+          Conocé cómo se produce este gas tóxico en ambientes cerrados, cuáles son sus señales de alerta y equipá tu hogar con el sensor inteligente <strong class="text-zinc-200">CeroCo</strong> con conectividad Wi-Fi.
+        </p>
+        <div class="flex flex-wrap items-center gap-4">
+          <a href="#producto" class="bg-white hover:bg-zinc-200 text-black font-semibold px-6 py-3.5 rounded-lg text-sm transition-colors">
+            Adquirir dispositivo — $32.000
+          </a>
+          <a href="#accion" class="bg-[#161616] hover:bg-[#202020] text-white border border-[#2C2C2C] font-medium px-6 py-3.5 rounded-lg text-sm transition-colors">
+            Comprar acción — $3.250
+          </a>
+        </div>
+      </div>
+
+      <!-- Datos Clave en 4 columnas -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-14 pt-10 border-t border-[#1E1E1E]">
+        <div class="card-surface p-5 rounded-xl">
+          <p class="font-mono-tech text-xs text-zinc-500 uppercase mb-1">Fórmula Química</p>
+          <p class="text-2xl font-bold text-white font-mono-tech">CO</p>
+          <p class="text-xs text-zinc-400 mt-1">Incoloro, inodoro e insípido</p>
+        </div>
+        <div class="card-surface p-5 rounded-xl">
+          <p class="font-mono-tech text-xs text-zinc-500 uppercase mb-1">Afinidad sanguínea</p>
+          <p class="text-2xl font-bold text-amber-400 font-mono-tech">210× mayor</p>
+          <p class="text-xs text-zinc-400 mt-1">Que el oxígeno por la hemoglobina</p>
+        </div>
+        <div class="card-surface p-5 rounded-xl">
+          <p class="font-mono-tech text-xs text-zinc-500 uppercase mb-1">Causa principal</p>
+          <p class="text-2xl font-bold text-white">Combustión</p>
+          <p class="text-xs text-zinc-400 mt-1">Estufas, calefones y hornallas sin tiro</p>
+        </div>
+        <div class="card-surface p-5 rounded-xl">
+          <p class="font-mono-tech text-xs text-zinc-500 uppercase mb-1">Diferencia clínica</p>
+          <p class="text-2xl font-bold text-emerald-400">Sin fiebre</p>
+          <p class="text-xs text-zinc-400 mt-1">A diferencia de una gripe o infección</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Información Detallada, Fuentes y Comparativa de Llama -->
+  <section id="informacion" class="py-16 md:py-24 border-b border-[#1E1E1E]">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="grid lg:grid-cols-12 gap-12 items-start">
+        <div class="lg:col-span-7 space-y-6">
+          <p class="font-mono-tech text-xs uppercase tracking-wider text-zinc-500">01 / INFORMACIÓN ESENCIAL</p>
+          <h2 class="text-3xl sm:text-4xl font-bold text-white tracking-tight">
+            ¿Qué es el monóxido de carbono y cómo actúa en el cuerpo?
+          </h2>
+          <p class="text-zinc-400 leading-relaxed">
+            El monóxido de carbono (CO) es un gas altamente tóxico que se genera cuando cualquier combustible —gas natural, gas envasado, leña, carbón, querosén o nafta— se quema de manera incompleta por falta de oxígeno suficiente o mala ventilación.
+          </p>
+          <p class="text-zinc-400 leading-relaxed">
+            Al respirarlo, pasa de los pulmones al torrente sanguíneo y bloquea la capacidad de la hemoglobina para transportar oxígeno hacia el cerebro y el corazón, formando <span class="text-zinc-200 font-medium">carboxihemoglobina</span>. Como no irrita las vías respiratorias ni tiene olor, la persona puede intoxicarse mientras duerme sin advertirlo.
+          </p>
+
+          <div class="pt-4">
+            <h3 class="text-sm font-semibold text-white uppercase tracking-wider mb-4">Principales fuentes de riesgo en el hogar</h3>
+            <div class="grid sm:grid-cols-2 gap-3">
+              <div class="card-surface p-4 rounded-lg">
+                <p class="font-semibold text-white text-sm">Calefones y termotanques</p>
+                <p class="text-xs text-zinc-400 mt-1">Instalados en baños o espacios cerrados, o con conductos de evacuación obstruidos.</p>
+              </div>
+              <div class="card-surface p-4 rounded-lg">
+                <p class="font-semibold text-white text-sm">Estufas y calefactores</p>
+                <p class="text-xs text-zinc-400 mt-1">Equipos de tiro no balanceado en dormitorios sin rejillas de ventilación reglamentarias.</p>
+              </div>
+              <div class="card-surface p-4 rounded-lg">
+                <p class="font-semibold text-white text-sm">Hornallas y hornos</p>
+                <p class="text-xs text-zinc-400 mt-1">Usar la cocina para calefaccionar ambientes consume el oxígeno y libera CO directo al aire.</p>
+              </div>
+              <div class="card-surface p-4 rounded-lg">
+                <p class="font-semibold text-white text-sm">Braseros y motores</p>
+                <p class="text-xs text-zinc-400 mt-1">Brasas encendidas en interiores o vehículos en marcha dentro de garajes cerrados.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Comparativa visual de llama -->
+        <div class="lg:col-span-5 card-surface rounded-2xl p-6 sm:p-8">
+          <p class="font-mono-tech text-xs text-zinc-500 uppercase mb-2">Indicador visual en artefactos a gas</p>
+          <h3 class="text-xl font-bold text-white mb-6">Controlá el color de la llama</h3>
+
+          <div class="space-y-4">
+            <div class="p-4 rounded-xl bg-[#101010] border border-emerald-500/30 flex items-center gap-4">
+              <div class="w-14 h-14 rounded-lg bg-sky-500/10 border border-sky-500/20 flex items-center justify-center shrink-0">
+                <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M12 2C12 2 6 8.5 6 14C6 17.3137 8.68629 20 12 20C15.3137 20 18 17.3137 18 14C18 8.5 12 2 12 2Z" fill="#38BDF8"/>
+                  <path d="M12 9C12 9 9.5 12 9.5 14.5C9.5 15.8807 10.6193 17 12 17C13.3807 17 14.5 15.8807 14.5 14.5C14.5 12 12 9 12 9Z" fill="#E0F2FE"/>
+                </svg>
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-bold text-white">Llama Azul Uniforme</span>
+                  <span class="text-[11px] font-mono-tech px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400">SEGURA</span>
+                </div>
+                <p class="text-xs text-zinc-400 mt-1">Combustión completa y mezcla correcta de aire y gas. Funcionamiento normal.</p>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-xl bg-[#101010] border border-amber-500/30 flex items-center gap-4">
+              <div class="w-14 h-14 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center shrink-0">
+                <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M12 2C12 2 6 8.5 6 14C6 17.3137 8.68629 20 12 20C15.3137 20 18 17.3137 18 14C18 8.5 12 2 12 2Z" fill="#F59E0B"/>
+                  <path d="M12 9C12 9 9.5 12 9.5 14.5C9.5 15.8807 10.6193 17 12 17C13.3807 17 14.5 15.8807 14.5 14.5C14.5 12 12 9 12 9Z" fill="#FEF3C7"/>
+                </svg>
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-bold text-white">Llama Amarilla o Naranja</span>
+                  <span class="text-[11px] font-mono-tech px-2 py-0.5 rounded bg-amber-500/10 text-amber-400">PELIGRO DE CO</span>
+                </div>
+                <p class="text-xs text-zinc-400 mt-1">Combustión deficiente. Apagá el artefacto, ventilá y llamá a un gasista matriculado.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-6 pt-5 border-t border-[#242424] text-xs text-zinc-400 flex items-center justify-between">
+            <span>Revisión técnica recomendada:</span>
+            <span class="font-mono-tech text-zinc-200">1 vez al año (antes del invierno)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3) Síntomas de Intoxicación y Protocolo Inmediato de 4 Pasos -->
+  <section id="sintomas" class="py-16 md:py-24 border-b border-[#1E1E1E]">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="max-w-2xl mb-12">
+        <p class="font-mono-tech text-xs uppercase tracking-wider text-zinc-500 mb-2">02 / RECONOCIMIENTO Y ACCIÓN</p>
+        <h2 class="text-3xl sm:text-4xl font-bold text-white tracking-tight">Síntomas de intoxicación y qué hacer</h2>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-6 mb-10">
+        <div class="card-surface p-6 rounded-2xl">
+          <span class="inline-block font-mono-tech text-xs text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded mb-4">EXPOSICIÓN INICIAL / MODERADA</span>
+          <h3 class="text-lg font-bold text-white mb-3">Señales tempranas (suelen confundirse con gripe, sin fiebre)</h3>
+          <ul class="space-y-2.5 text-sm text-zinc-300">
+            <li class="flex items-start gap-2.5"><span class="text-amber-400 font-bold">•</span> Dolor de cabeza persistente y sensación de pesadez</li>
+            <li class="flex items-start gap-2.5"><span class="text-amber-400 font-bold">•</span> Mareos, debilidad muscular y somnolencia</li>
+            <li class="flex items-start gap-2.5"><span class="text-amber-400 font-bold">•</span> Náuseas, vómitos y malestar estomacal</li>
+            <li class="flex items-start gap-2.5"><span class="text-amber-400 font-bold">•</span> Falta de aire al realizar esfuerzos leves</li>
+          </ul>
+        </div>
+
+        <div class="card-surface p-6 rounded-2xl border-red-500/30">
+          <span class="inline-block font-mono-tech text-xs text-red-400 bg-red-500/10 px-2.5 py-1 rounded mb-4">EXPOSICIÓN GRAVE / EMERGENCIA</span>
+          <h3 class="text-lg font-bold text-white mb-3">Cuadro crítico con riesgo de vida</h3>
+          <ul class="space-y-2.5 text-sm text-zinc-300">
+            <li class="flex items-start gap-2.5"><span class="text-red-400 font-bold">•</span> Confusión mental, desorientación y pérdida de coordinación</li>
+            <li class="flex items-start gap-2.5"><span class="text-red-400 font-bold">•</span> Dolor en el pecho y palpitaciones</li>
+            <li class="flex items-start gap-2.5"><span class="text-red-400 font-bold">•</span> Desmayo, convulsiones o pérdida de conocimiento</li>
+            <li class="flex items-start gap-2.5"><span class="text-red-400 font-bold">•</span> Compromiso simultáneo de varias personas o mascotas en la casa</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Protocolo de 4 pasos y líneas de emergencia -->
+      <div class="card-surface rounded-2xl p-6 sm:p-8">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 mb-6 border-b border-[#242424]">
+          <div>
+            <h3 class="text-lg font-bold text-white">Protocolo inmediato ante sospecha de fuga</h3>
+            <p class="text-xs text-zinc-400 mt-1">Actuá rápido sin encender interruptores eléctricos ni fósforos.</p>
+          </div>
+          <div class="flex flex-wrap gap-2 font-mono-tech text-xs">
+            <a href="tel:107" class="px-3 py-1.5 rounded bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 transition-colors">107 SAME</a>
+            <a href="tel:100" class="px-3 py-1.5 rounded bg-zinc-800 text-zinc-200 hover:bg-zinc-700 transition-colors">100 Bomberos</a>
+            <a href="tel:911" class="px-3 py-1.5 rounded bg-zinc-800 text-zinc-200 hover:bg-zinc-700 transition-colors">911 Emergencias</a>
+          </div>
+        </div>
+
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="p-4 rounded-xl bg-[#0F0F0F] border border-[#222]">
+            <span class="font-mono-tech text-xs text-zinc-500">PASO 01</span>
+            <p class="font-semibold text-white text-sm mt-1">Abrí puertas y ventanas</p>
+            <p class="text-xs text-zinc-400 mt-1">Generá ventilación cruzada inmediata para renovar el aire del ambiente.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-[#0F0F0F] border border-[#222]">
+            <span class="font-mono-tech text-xs text-zinc-500">PASO 02</span>
+            <p class="font-semibold text-white text-sm mt-1">Salí al exterior</p>
+            <p class="text-xs text-zinc-400 mt-1">Retirá a todas las personas y mascotas hacia un lugar abierto con aire fresco.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-[#0F0F0F] border border-[#222]">
+            <span class="font-mono-tech text-xs text-zinc-500">PASO 03</span>
+            <p class="font-semibold text-white text-sm mt-1">Cortá el gas y artefactos</p>
+            <p class="text-xs text-zinc-400 mt-1">Apagá estufas, calefones y cerrá la llave de paso si podés hacerlo sin riesgo.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-[#0F0F0F] border border-[#222]">
+            <span class="font-mono-tech text-xs text-zinc-500">PASO 04</span>
+            <p class="font-semibold text-white text-sm mt-1">Pedí asistencia médica</p>
+            <p class="text-xs text-zinc-400 mt-1">Acudí a una guardia médica aunque los síntomas parezcan haber cedido.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4) Sección Producto: Detector Inteligente CeroCo ($32.000 ARS c/u) + Gemelo Digital 3D -->
+  <section id="producto" class="py-16 md:py-24 border-b border-[#1E1E1E]">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="mb-10">
+        <p class="font-mono-tech text-xs uppercase tracking-wider text-zinc-500 mb-2">03 / EQUIPAMIENTO PARA EL HOGAR</p>
+        <h2 class="text-3xl sm:text-4xl font-bold text-white tracking-tight">Gemelo Digital 3D y Adquisición — CeroCo</h2>
+      </div>
+
+      <!-- Visor WebGL 3D Interactivo CeroCo -->
+      <div id="section-digital-twin-3d" class="w-full bg-[#151c20]/95 border border-slate-700/70 rounded-2xl p-4 sm:p-5 shadow-2xl flex flex-col gap-3.5 mb-8">
+        <!-- Cabecera con control único de tapa -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]"></span>
+            <div>
+              <h3 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-100">
+                GEMELO DIGITAL 3D · PROTOTIPO HARDWARE CEROCO
+              </h3>
+              <p class="text-[11px] text-slate-400">
+                Rotá 360° o hacé zoom con la rueda · Carcasa PLA · ESP8266 · MQ-7 · DHT11 · Buzzer · LEDs
+              </p>
+            </div>
+          </div>
+
+          <div class="flex items-center">
+            <button type="button" id="btn3d-lid" class="px-3.5 py-1.5 rounded-xl text-[11px] font-mono-tech bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 border border-emerald-500/40 transition cursor-pointer">
+              Quitar Tapa
+            </button>
+          </div>
+        </div>
+
+        <!-- Controles de telemetría en vivo para probar el comportamiento 3D -->
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-[#12191c] border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs">
+          <div class="flex items-center gap-3">
+            <span class="font-mono-tech text-slate-400">PPM:</span>
+            <input id="demo3d-ppm" type="range" min="0" max="150" value="95" class="w-36 sm:w-48 h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer">
+            <span id="demo3d-ppm-val" class="font-mono-tech font-bold text-red-400">95 PPM</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="demo3d-led-d4" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 font-mono-tech text-[11px] cursor-pointer">
+              LED D4: OFF
+            </button>
+            <button type="button" id="demo3d-mute" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-mono-tech text-[11px] cursor-pointer">
+              Buzzer: ACTIVO
+            </button>
+          </div>
+        </div>
+
+        <!-- Visor WebGL -->
+        <div class="relative w-full h-[460px] sm:h-[540px] rounded-2xl overflow-hidden border border-slate-700/80 lab-grid-3d select-none">
+          <div id="viewer3d-canvas-wrap" class="w-full h-full"></div>
+
+          <div id="hud3d-badge" class="absolute top-3.5 left-3.5 z-20 bg-[#0f151a]/85 backdrop-blur-md border border-slate-700/70 rounded-xl px-3 py-2 flex items-center gap-2 shadow-lg pointer-events-none">
+            <span id="hud3d-sync-dot" class="w-2 h-2 rounded-full bg-red-500 shadow-[0_0_8px_#ef4444]"></span>
+            <span id="hud3d-sync-text" class="font-mono-tech text-[10px] text-slate-200">
+              SYNC: 95 PPM · LED D4 OFF
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel de adquisición del Dispositivo CeroCo ($32.000 ARS c/u) -->
+      <div class="card-surface rounded-2xl p-6 sm:p-8 grid lg:grid-cols-12 gap-8 items-center">
+        <div class="lg:col-span-7 space-y-4">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-mono-tech text-xs text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full">STOCK DISPONIBLE</span>
+            <span class="font-mono-tech text-xs text-zinc-400 bg-[#1B1B1B] border border-[#2A2A2A] px-2.5 py-1 rounded-lg">CARCASA 100% PLA + ESP8266 + MQ-7</span>
+          </div>
+          <h3 class="text-2xl font-bold text-white">Detector Inteligente CeroCo — Unidad Completa</h3>
+          <p class="text-sm text-zinc-400 leading-relaxed">
+            Incluye carcasa y tapa encastrable impresa en PLA rojo, placa perforada con módulo Wi-Fi ESP8266 NodeMCU LoLin v3, sensor de monóxido de carbono MQ-7, sensor DHT11 de temperatura/humedad, buzzer piezoeléctrico y LEDs de estado con resistencias de 220 Ω.
+          </p>
+          <div class="grid sm:grid-cols-2 gap-2.5 text-sm text-zinc-300 pt-1">
+            <div class="flex items-center gap-2"><span class="text-emerald-400 font-mono-tech">✓</span><span>Alertas visuales en 3 niveles + alarma sonora</span></div>
+            <div class="flex items-center gap-2"><span class="text-emerald-400 font-mono-tech">✓</span><span>Conectividad Wi-Fi 2.4 GHz para telemetría</span></div>
+            <div class="flex items-center gap-2"><span class="text-emerald-400 font-mono-tech">✓</span><span>Montaje snap-fit sin tornillos metálicos</span></div>
+            <div class="flex items-center gap-2"><span class="text-emerald-400 font-mono-tech">✓</span><span>Listo para conectar y calibrar en el hogar</span></div>
+          </div>
+        </div>
+
+        <!-- Controles de unidades, subtotal y carrito ($32.000 ARS c/u) -->
+        <div class="lg:col-span-5 bg-[#101010] border border-[#242424] rounded-2xl p-5 sm:p-6 space-y-4">
+          <div class="flex items-baseline justify-between pb-4 border-b border-[#222222]">
+            <div>
+              <p class="text-xs font-mono-tech uppercase text-zinc-500">Precio unitario</p>
+              <div class="flex items-baseline gap-2 mt-1">
+                <span class="text-3xl font-bold text-white font-mono-tech">$32.000</span>
+                <span class="text-xs text-zinc-400 font-mono-tech">ARS c/u</span>
+              </div>
+            </div>
+            <span class="text-xs text-zinc-400 bg-[#18181B] border border-[#2C2C2C] px-3 py-1.5 rounded-lg">
+              Envío a todo el país
+            </span>
+          </div>
+
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-medium text-zinc-300">Cantidad de unidades:</span>
+            <div class="flex items-center bg-[#0A0A0A] border border-[#2C2C2C] rounded-lg overflow-hidden">
+              <button type="button" onclick="cambiarUnidades(-1)" aria-label="Restar unidad" class="w-10 h-10 flex items-center justify-center text-lg font-mono-tech text-zinc-300 hover:bg-[#1E1E1E] hover:text-white transition-colors cursor-pointer">−</button>
+              <input id="input-unidades" type="number" min="1" max="50" value="1" oninput="sincronizarUnidadesInput()" class="w-12 h-10 bg-transparent text-center font-mono-tech font-bold text-white text-sm focus:outline-none" />
+              <button type="button" onclick="cambiarUnidades(1)" aria-label="Sumar unidad" class="w-10 h-10 flex items-center justify-center text-lg font-mono-tech text-zinc-300 hover:bg-[#1E1E1E] hover:text-white transition-colors cursor-pointer">+</button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-sm bg-[#141414] px-4 py-3 rounded-lg border border-[#222]">
+            <span class="text-zinc-400">Subtotal seleccionado:</span>
+            <span id="subtotal-producto" class="font-mono-tech font-bold text-lg text-white">$32.000 ARS</span>
+          </div>
+
+          <button type="button" onclick="agregarAlCarrito()" class="w-full bg-white hover:bg-zinc-200 active:scale-[0.99] text-black font-bold py-3.5 px-5 rounded-xl text-sm transition-all flex items-center justify-center gap-2 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+            <span>Agregar unidades al carrito</span>
+          </button>
+
+          <!-- Resumen del carrito cuando hay unidades agregadas -->
+          <div id="carrito-resumen" class="hidden p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-sm">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p class="font-semibold text-emerald-300">Unidades en tu pedido: <span id="carrito-total-unidades" class="font-mono-tech">0</span></p>
+                <p class="text-xs text-zinc-300 mt-0.5">Total a abonar: <span id="carrito-total-monto" class="font-mono-tech font-bold text-white">$0 ARS</span></p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="vaciarCarrito()" class="text-xs text-zinc-400 hover:text-white underline px-2 py-1 cursor-pointer">Vaciar</button>
+                <button type="button" onclick="confirmarPedidoProducto()" class="bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-xs px-3.5 py-2 rounded-lg transition-colors cursor-pointer">
+                  Finalizar compra
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5) Sección Participación Societaria: Comprar una acción CEROCO ($3.250 ARS c/u) -->
+  <section id="accion" class="py-16 md:py-24">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="grid lg:grid-cols-12 gap-8 items-start">
+        <div class="lg:col-span-6 space-y-5">
+          <p class="font-mono-tech text-xs uppercase tracking-wider text-zinc-500">04 / PARTICIPACIÓN SOCIETARIA</p>
+          <h2 class="text-3xl sm:text-4xl font-bold text-white tracking-tight">
+            Comprá una acción y sé parte de CeroCo
+          </h2>
+          <p class="text-zinc-400 leading-relaxed">
+            Invertí directamente en la expansión y fabricación nacional de detectores <strong class="text-zinc-200">CeroCo</strong>. Podés adquirir desde 1 acción ordinaria a <strong class="text-white font-mono-tech">$3.250 ARS</strong> y recibir tu certificado digital de titularidad.
+          </p>
+
+          <div class="grid grid-cols-2 gap-4 pt-2">
+            <div class="card-surface p-4 rounded-xl">
+              <p class="font-mono-tech text-xs text-zinc-500">TICKER</p>
+              <p class="font-mono-tech text-lg font-bold text-white mt-1">CEROCO</p>
+            </div>
+            <div class="card-surface p-4 rounded-xl">
+              <p class="font-mono-tech text-xs text-zinc-500">VALOR POR ACCIÓN</p>
+              <p class="font-mono-tech text-lg font-bold text-emerald-400 mt-1">$3.250 ARS</p>
+            </div>
+          </div>
+
+          <div class="card-surface p-5 rounded-xl space-y-2 text-xs text-zinc-400">
+            <p class="text-zinc-200 font-semibold text-sm">¿Qué incluye tu participación?</p>
+            <p>• Título nominativo registrado a nombre del inversor.</p>
+            <p>• Participación proporcional en la distribución anual de dividendos.</p>
+            <p>• Acceso a reportes trimestrales de producción, ventas y balance.</p>
+          </div>
+        </div>
+
+        <!-- Formulario interactivo de compra de acciones -->
+        <div class="lg:col-span-6 card-elevated rounded-2xl p-6 sm:p-8">
+          <div class="flex items-center justify-between pb-5 mb-6 border-b border-[#2C2C30]">
+            <div>
+              <h3 class="text-xl font-bold text-white">Orden de Compra de Acciones</h3>
+              <p class="text-xs text-zinc-400 mt-0.5">Suscripción directa • Cotización fija $3.250 c/u</p>
+            </div>
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+          </div>
+
+          <form id="form-accion" onsubmit="comprarAccion(event)" class="space-y-5">
+            <div>
+              <label class="block text-xs font-mono-tech uppercase text-zinc-400 mb-2">Seleccioná cantidad de acciones</label>
+              <div class="grid grid-cols-4 gap-2 mb-3">
+                <button type="button" data-qty="1" onclick="setAcciones(1)" class="accion-preset py-2.5 rounded-lg border border-white bg-[#1A1A1E] font-mono-tech text-sm font-semibold text-white transition-colors cursor-pointer">1 acción</button>
+                <button type="button" data-qty="5" onclick="setAcciones(5)" class="accion-preset py-2.5 rounded-lg border border-[#323236] bg-[#121214] hover:border-white font-mono-tech text-sm font-semibold text-white transition-colors cursor-pointer">5 acc.</button>
+                <button type="button" data-qty="10" onclick="setAcciones(10)" class="accion-preset py-2.5 rounded-lg border border-[#323236] bg-[#121214] hover:border-white font-mono-tech text-sm font-semibold text-white transition-colors cursor-pointer">10 acc.</button>
+                <button type="button" data-qty="20" onclick="setAcciones(20)" class="accion-preset py-2.5 rounded-lg border border-[#323236] bg-[#121214] hover:border-white font-mono-tech text-sm font-semibold text-white transition-colors cursor-pointer">20 acc.</button>
+              </div>
+
+              <div class="flex items-center justify-between bg-[#101012] border border-[#2C2C30] rounded-lg px-4 py-2.5">
+                <span class="text-xs text-zinc-400">Cantidad exacta:</span>
+                <div class="flex items-center gap-3">
+                  <button type="button" onclick="cambiarAcciones(-1)" aria-label="Restar acción" class="w-8 h-8 rounded bg-[#1E1E22] hover:bg-[#2A2A2F] font-mono-tech text-white cursor-pointer">−</button>
+                  <input id="input-acciones" type="number" min="1" max="1000" value="1" oninput="actualizarTotalAcciones()" class="w-16 bg-transparent text-center font-mono-tech font-bold text-white focus:outline-none" />
+                  <button type="button" onclick="cambiarAcciones(1)" aria-label="Sumar acción" class="w-8 h-8 rounded bg-[#1E1E22] hover:bg-[#2A2A2F] font-mono-tech text-white cursor-pointer">+</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label for="inversor-nombre" class="block text-xs text-zinc-400 mb-1.5">Nombre y Apellido del titular</label>
+                <input id="inversor-nombre" type="text" required placeholder="Ej. Martín Gómez" class="w-full bg-[#101012] border border-[#2C2C30] focus:border-white rounded-lg px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none" />
+              </div>
+              <div>
+                <label for="inversor-dni" class="block text-xs text-zinc-400 mb-1.5">DNI / CUIT</label>
+                <input id="inversor-dni" type="text" required placeholder="Ej. 35.123.456" class="w-full bg-[#101012] border border-[#2C2C30] focus:border-white rounded-lg px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none font-mono-tech" />
+              </div>
+            </div>
+
+            <div>
+              <label for="inversor-email" class="block text-xs text-zinc-400 mb-1.5">Correo electrónico para envío del título</label>
+              <input id="inversor-email" type="email" required placeholder="inversor@correo.com" class="w-full bg-[#101012] border border-[#2C2C30] focus:border-white rounded-lg px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none" />
+            </div>
+
+            <div class="p-4 rounded-xl bg-[#101012] border border-[#2A2A2E] flex items-center justify-between">
+              <div>
+                <p class="text-xs text-zinc-400">Inversión total (<span id="resumen-cant-acciones" class="font-mono-tech text-zinc-200">1 acción</span>)</p>
+                <p class="text-[11px] text-zinc-500 mt-0.5">$3.250 ARS por acción • Sin comisión de apertura</p>
+              </div>
+              <p id="total-inversion" class="font-mono-tech text-2xl font-bold text-white">$3.250 ARS</p>
+            </div>
+
+            <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-black font-bold py-4 px-6 rounded-xl text-sm transition-all cursor-pointer">
+              Comprar acción ahora
+            </button>
+          </form>
+
+          <!-- Confirmación de compra de acción -->
+          <div id="accion-confirmacion" class="hidden mt-5 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-sm">
+            <p class="font-bold text-emerald-300">Orden de suscripción registrada</p>
+            <p id="accion-confirmacion-texto" class="text-xs text-zinc-300 mt-1 leading-relaxed"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="border-t border-[#1E1E1E] py-10 text-xs text-zinc-500">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-red-500"></span>
+        <span class="font-semibold text-zinc-300">CeroCo</span>
+        <span>— Prevención y Detección de Monóxido de Carbono</span>
+      </div>
+      <p class="font-mono-tech">Ante una emergencia médica llamá al 107 / 911.</p>
+    </div>
+  </footer>
+
+  <!-- Notificación toast interactiva -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-[#1C1C1F] border border-[#343438] text-white px-4 py-3 rounded-xl shadow-2xl text-sm font-medium items-center gap-2.5">
+    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span id="toast-msg">Acción realizada</span>
+  </div>
+
+  <script>
+    // Constantes de precios en ARS
+    const PRECIO_PRODUCTO = 32000;
+    const PRECIO_ACCION = 3250;
+
+    // Estado de selección de unidades y carrito
+    let unidadesSeleccionadas = 1;
+    let carritoUnidades = 0;
+
+    // Formatea números como moneda ARS
+    function formatearARS(valor) {
+      return '$' + valor.toLocaleString('es-AR') + ' ARS';
+    }
+
+    // Desplaza suavemente hacia la sección indicada
+    function scrollToSection(id) {
+      try {
+        document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+      } catch (err) {
+        window.location.hash = '#' + id;
+      }
+    }
+
+    // Muestra una notificación temporal en pantalla
+    function mostrarToast(mensaje) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toast-msg');
+      if (!toast || !toastMsg) return;
+
+      toastMsg.textContent = mensaje;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 3200);
+    }
+
+    // Actualiza la vista del selector de unidades y subtotal del dispositivo
+    function renderSelectorUnidades() {
+      const input = document.getElementById('input-unidades');
+      const subtotalEl = document.getElementById('subtotal-producto');
+      if (input) input.value = unidadesSeleccionadas;
+      if (subtotalEl) subtotalEl.textContent = formatearARS(unidadesSeleccionadas * PRECIO_PRODUCTO);
+    }
+
+    // Modifica la cantidad de unidades con los botones + / -
+    function cambiarUnidades(delta) {
+      unidadesSeleccionadas = Math.max(1, Math.min(50, unidadesSeleccionadas + delta));
+      renderSelectorUnidades();
+    }
+
+    // Sincroniza cambios manuales dentro del input de unidades
+    function sincronizarUnidadesInput() {
+      const input = document.getElementById('input-unidades');
+      const parsed = parseInt(input?.value, 10);
+      unidadesSeleccionadas = Number.isNaN(parsed) || parsed < 1 ? 1 : Math.min(50, parsed);
+      renderSelectorUnidades();
+    }
+
+    // Agrega las unidades seleccionadas al carrito
+    function agregarAlCarrito() {
+      carritoUnidades += unidadesSeleccionadas;
+      actualizarVistaCarrito();
+      mostrarToast(`Se agregaron ${unidadesSeleccionadas} unidad(es) de CeroCo al carrito.`);
+    }
+
+    // Refresca el contador del header y el bloque resumen del carrito
+    function actualizarVistaCarrito() {
+      const navCount = document.getElementById('nav-cart-count');
+      const resumen = document.getElementById('carrito-resumen');
+      const totalUnidadesEl = document.getElementById('carrito-total-unidades');
+      const totalMontoEl = document.getElementById('carrito-total-monto');
+
+      if (navCount) navCount.textContent = carritoUnidades;
+
+      if (carritoUnidades > 0 && resumen) {
+        resumen.classList.remove('hidden');
+        if (totalUnidadesEl) totalUnidadesEl.textContent = carritoUnidades;
+        if (totalMontoEl) totalMontoEl.textContent = formatearARS(carritoUnidades * PRECIO_PRODUCTO);
+      } else if (resumen) {
+        resumen.classList.add('hidden');
+      }
+    }
+
+    // Vacía el carrito actual
+    function vaciarCarrito() {
+      carritoUnidades = 0;
+      actualizarVistaCarrito();
+      mostrarToast('Carrito vaciado.');
+    }
+
+    // Confirma el pedido de detectores y reinicia el carrito
+    function confirmarPedidoProducto() {
+      if (carritoUnidades <= 0) return;
+      const total = formatearARS(carritoUnidades * PRECIO_PRODUCTO);
+      mostrarToast(`Pedido confirmado: ${carritoUnidades} detector(es) CeroCo por ${total}.`);
+      carritoUnidades = 0;
+      actualizarVistaCarrito();
+    }
+
+    // Resalta visualmente el botón de paquete de acciones seleccionado
+    function marcarPresetActivo(cantidad) {
+      document.querySelectorAll('.accion-preset').forEach((btn) => {
+        const presetQty = parseInt(btn.getAttribute('data-qty'), 10);
+        if (presetQty === cantidad) {
+          btn.classList.remove('border-[#323236]', 'bg-[#121214]');
+          btn.classList.add('border-white', 'bg-[#1A1A1E]');
+        } else {
+          btn.classList.remove('border-white', 'bg-[#1A1A1E]');
+          btn.classList.add('border-[#323236]', 'bg-[#121214]');
+        }
+      });
+    }
+
+    // Establece una cantidad predefinida de acciones
+    function setAcciones(cantidad) {
+      const input = document.getElementById('input-acciones');
+      if (input) input.value = cantidad;
+      actualizarTotalAcciones();
+    }
+
+    // Suma o resta acciones desde los botones + / -
+    function cambiarAcciones(delta) {
+      const input = document.getElementById('input-acciones');
+      if (!input) return;
+      const actual = parseInt(input.value, 10) || 1;
+      const nuevo = Math.max(1, Math.min(1000, actual + delta));
+      input.value = nuevo;
+      actualizarTotalAcciones();
+    }
+
+    // Recalcula el monto total de inversión en acciones ($3.250 ARS c/u)
+    function actualizarTotalAcciones() {
+      const input = document.getElementById('input-acciones');
+      let cantidad = parseInt(input?.value, 10);
+      if (Number.isNaN(cantidad) || cantidad < 1) {
+        cantidad = 1;
+      } else if (cantidad > 1000) {
+        cantidad = 1000;
+        if (input) input.value = 1000;
+      }
+
+      const resumenCant = document.getElementById('resumen-cant-acciones');
+      const totalInversion = document.getElementById('total-inversion');
+
+      if (resumenCant) {
+        resumenCant.textContent = cantidad === 1 ? '1 acción' : `${cantidad} acciones`;
+      }
+      if (totalInversion) {
+        totalInversion.textContent = formatearARS(cantidad * PRECIO_ACCION);
+      }
+      marcarPresetActivo(cantidad);
+    }
+
+    // Procesa la orden de compra de acciones y muestra el comprobante en pantalla
+    function comprarAccion(e) {
+      e.preventDefault();
+      try {
+        const input = document.getElementById('input-acciones');
+        const nombreInput = document.getElementById('inversor-nombre');
+        const dniInput = document.getElementById('inversor-dni');
+        const emailInput = document.getElementById('inversor-email');
+
+        const cantidad = Math.max(1, parseInt(input?.value, 10) || 1);
+        const nombre = nombreInput?.value.trim() || '';
+        const dni = dniInput?.value.trim() || '';
+        const email = emailInput?.value.trim() || '';
+        const total = formatearARS(cantidad * PRECIO_ACCION);
+
+        const box = document.getElementById('accion-confirmacion');
+        const texto = document.getElementById('accion-confirmacion-texto');
+
+        if (box && texto) {
+          texto.textContent = `Titular: ${nombre} (DNI/CUIT: ${dni}) • ${cantidad} acción(es) de CeroCo (CEROCO) por un total de ${total}. Enviamos el comprobante y certificado de suscripción a ${email}.`;
+          box.classList.remove('hidden');
+        }
+
+        mostrarToast('Orden de compra de acciones registrada.');
+      } catch (err) {
+        mostrarToast('Ocurrió un error al registrar la orden.');
+      }
+    }
+
+    // --- GEMELO DIGITAL 3D CEROCO (THREE.JS + ORBITCONTROLS) ---
+    (function initCeroCoDigitalTwin() {
+      const wrap = document.getElementById('viewer3d-canvas-wrap');
+      if (!wrap || typeof THREE === 'undefined' || typeof THREE.OrbitControls === 'undefined') return;
+
+      const simState = {
+        ppm: 95,
+        warnThreshold: 35,
+        critThreshold: 70,
+        currentLevel: 'CRITICAL',
+        isSilenced: false,
+        ledActive: false
+      };
+
+      const twin3D = {
+        scene: null,
+        camera: null,
+        renderer: null,
+        controls: null,
+        envMap: null,
+        rootGroup: null,
+        caseGroup: null,
+        lidGroup: null,
+        boardGroup: null,
+        espGroup: null,
+        mq7Group: null,
+        dhtGroup: null,
+        buzzerGroup: null,
+        ledsGroup: null,
+        greenLedMat: null,
+        yellowLedMat: null,
+        redLedMat: null,
+        greenCoreMat: null,
+        yellowCoreMat: null,
+        redCoreMat: null,
+        greenHaloMesh: null,
+        yellowHaloMesh: null,
+        redHaloMesh: null,
+        espD4LedMat: null,
+        mqDoutLedMat: null,
+        greenLight: null,
+        yellowLight: null,
+        redLight: null,
+        espD4Light: null,
+        buzzerWaveMesh: null,
+        isLidOpen: false,
+        lidProgress: 0,
+        MIN_DIST: 4.5,
+        MAX_DIST: 16.0
+      };
+
+      // Genera mapa de entorno de estudio para reflejos metálicos y plásticos
+      function buildStudioEnvMap3D(renderer) {
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        pmrem.compileEquirectangularShader();
+        const envScene = new THREE.Scene();
+        envScene.background = new THREE.Color(0x0f131c);
+
+        const panelGeo = new THREE.PlaneGeometry(16, 16);
+        const topLight = new THREE.Mesh(panelGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }));
+        topLight.position.set(0, 11, 0);
+        topLight.rotation.x = Math.PI / 2;
+        envScene.add(topLight);
+
+        const rightLight = new THREE.Mesh(panelGeo, new THREE.MeshBasicMaterial({ color: 0xe0f2fe, side: THREE.DoubleSide }));
+        rightLight.position.set(11, 4, 6);
+        rightLight.lookAt(0, 0, 0);
+        envScene.add(rightLight);
+
+        const leftLight = new THREE.Mesh(panelGeo, new THREE.MeshBasicMaterial({ color: 0xfef3c7, side: THREE.DoubleSide }));
+        leftLight.position.set(-11, 3, -5);
+        leftLight.lookAt(0, 0, 0);
+        envScene.add(leftLight);
+
+        const rt = pmrem.fromScene(envScene, 0.04);
+        pmrem.dispose();
+        return rt.texture;
+      }
+
+      // Textura procedural de impresión FDM PLA rojo
+      function createRed3DPrintTexture(isFloor = false) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 512;
+        const c = canvas.getContext('2d');
+        c.fillStyle = '#E01E19';
+        c.fillRect(0, 0, 512, 512);
+
+        if (isFloor) {
+          c.strokeStyle = 'rgba(255, 110, 100, 0.25)';
+          c.lineWidth = 4;
+          for (let i = -512; i < 1024; i += 24) {
+            c.beginPath();
+            c.moveTo(i, 0);
+            c.lineTo(i + 512, 512);
+            c.stroke();
+            c.beginPath();
+            c.moveTo(i + 512, 0);
+            c.lineTo(i, 512);
+            c.stroke();
+          }
+        } else {
+          for (let y = 0; y < 512; y += 3) {
+            c.fillStyle = y % 6 === 0 ? 'rgba(255, 120, 110, 0.24)' : 'rgba(90, 5, 5, 0.3)';
+            c.fillRect(0, y, 512, 1.5);
+          }
+        }
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(3, 3);
+        return tex;
+      }
+
+      // Textura procedural de placa perforada de prototipado
+      function createPerfboardTexture() {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1024;
+        canvas.height = 512;
+        const c = canvas.getContext('2d');
+        c.fillStyle = '#AD6F34';
+        c.fillRect(0, 0, 1024, 512);
+
+        for (let i = 0; i < 2200; i++) {
+          c.fillStyle = i % 2 === 0 ? 'rgba(120, 68, 20, 0.14)' : 'rgba(218, 158, 92, 0.1)';
+          c.fillRect(Math.random() * 1024, Math.random() * 512, 16, 2);
+        }
+
+        const cols = 38;
+        const rows = 19;
+        const stepX = 1024 / cols;
+        const stepY = 512 / rows;
+
+        for (let r = 0; r < rows; r++) {
+          for (let col = 0; col < cols; col++) {
+            const cx = (col + 0.5) * stepX;
+            const cy = (r + 0.5) * stepY;
+
+            c.beginPath();
+            c.arc(cx, cy, 8.6, 0, Math.PI * 2);
+            c.fillStyle = '#D9A760';
+            c.fill();
+
+            c.beginPath();
+            c.arc(cx - 1.2, cy - 1.2, 7.0, 0, Math.PI * 2);
+            c.fillStyle = '#ECC88B';
+            c.fill();
+
+            c.beginPath();
+            c.arc(cx, cy, 3.6, 0, Math.PI * 2);
+            c.fillStyle = '#1B120B';
+            c.fill();
+          }
+        }
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.anisotropy = 8;
+        return tex;
+      }
+
+      // Serigrafía de placa ESP8266 NodeMCU LoLin v3
+      function createESP8266PCBTexture() {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 1024;
+        const c = canvas.getContext('2d');
+
+        c.fillStyle = '#09182E';
+        c.fillRect(0, 0, 512, 1024);
+
+        c.strokeStyle = '#10284A';
+        c.lineWidth = 4;
+        for (let i = 0; i < 14; i++) {
+          c.beginPath();
+          c.moveTo(95 + i * 23, 390);
+          c.lineTo(95 + i * 23, 870);
+          c.stroke();
+        }
+
+        const leftPins = ['A0', 'G', 'VU', 'S3', 'S2', 'S1', 'SC', 'S0', 'SK', 'G', '3V', 'EN', 'RST', 'G', 'VIN'];
+        const rightPins = ['D0', 'D1', 'D2', 'D3', 'D4', '3V', 'G', 'D5', 'D6', 'D7', 'D8', 'RX', 'TX', 'G', '3V'];
+
+        c.font = 'bold 20px "JetBrains Mono", monospace';
+        c.textBaseline = 'middle';
+
+        leftPins.forEach((label, idx) => {
+          const y = 95 + idx * 56;
+          c.fillStyle = '#EAB308';
+          c.beginPath();
+          c.arc(34, y, 11, 0, Math.PI * 2);
+          c.fill();
+          c.fillStyle = '#050B14';
+          c.beginPath();
+          c.arc(34, y, 5, 0, Math.PI * 2);
+          c.fill();
+
+          c.fillStyle = '#F8FAFC';
+          c.textAlign = 'left';
+          c.fillText(label, 54, y);
+        });
+
+        rightPins.forEach((label, idx) => {
+          const y = 95 + idx * 56;
+          c.fillStyle = '#EAB308';
+          c.beginPath();
+          c.arc(478, y, 11, 0, Math.PI * 2);
+          c.fill();
+          c.fillStyle = '#050B14';
+          c.beginPath();
+          c.arc(478, y, 5, 0, Math.PI * 2);
+          c.fill();
+
+          c.fillStyle = '#F8FAFC';
+          c.textAlign = 'right';
+          c.fillText(label, 456, y);
+        });
+
+        c.fillStyle = '#F8FAFC';
+        c.font = 'bold 20px "JetBrains Mono", monospace';
+        c.textAlign = 'left';
+        c.fillText('Ver 0.1', 395, 52);
+
+        c.textAlign = 'center';
+        c.font = 'bold 24px "JetBrains Mono", monospace';
+        c.fillText('LoLin', 395, 795);
+
+        c.font = 'bold 20px "JetBrains Mono", monospace';
+        c.fillText('RST', 122, 932);
+        c.fillText('FLASH', 390, 932);
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.anisotropy = 8;
+        return tex;
+      }
+
+      // Escudo metálico ESP8266MOD
+      function createESP12ShieldTexture() {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 512;
+        const c = canvas.getContext('2d');
+
+        const grad = c.createLinearGradient(0, 0, 512, 512);
+        grad.addColorStop(0, '#CBD5E1');
+        grad.addColorStop(0.5, '#F1F5F9');
+        grad.addColorStop(1, '#94A3B8');
+        c.fillStyle = grad;
+        c.fillRect(0, 0, 512, 512);
+
+        c.fillStyle = '#1E293B';
+        c.strokeStyle = '#1E293B';
+        c.lineWidth = 4;
+
+        c.beginPath();
+        c.arc(92, 86, 36, 0, Math.PI * 2);
+        c.stroke();
+
+        c.font = 'bold 42px "Inter", sans-serif';
+        c.fillText('Wi Fi', 165, 100);
+
+        c.font = 'bold 24px "JetBrains Mono", monospace';
+        c.fillText('MODEL', 44, 175);
+        c.fillText('VENDOR', 44, 212);
+        c.font = 'bold 28px "JetBrains Mono", monospace';
+        c.fillText('ESP8266MOD', 175, 192);
+
+        c.font = 'bold 68px "Inter", sans-serif';
+        c.fillText('FC', 44, 310);
+
+        c.font = '24px "JetBrains Mono", monospace';
+        c.fillText('ISM 2.4GHz', 185, 255);
+        c.fillText('PA +25dBm', 185, 292);
+        c.fillText('802.11b/g/n', 185, 328);
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.anisotropy = 8;
+        return tex;
+      }
+
+      // PCB del sensor MQ-7 (Flying-Fish / MH MQ Sensor)
+      function createMQ7PCBTexture() {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 512;
+        const c = canvas.getContext('2d');
+
+        c.fillStyle = '#0A58CA';
+        c.fillRect(0, 0, 512, 512);
+
+        c.strokeStyle = '#1971F5';
+        c.lineWidth = 7;
+        c.strokeRect(22, 22, 468, 468);
+
+        c.fillStyle = '#FFFFFF';
+        c.font = 'bold 34px "JetBrains Mono", monospace';
+        c.save();
+        c.translate(64, 395);
+        c.rotate(-Math.PI / 2);
+        c.fillText('Flying-Fish', 0, 0);
+        c.restore();
+
+        c.font = 'bold 24px "JetBrains Mono", monospace';
+        c.fillText('MH MQ Sensor', 145, 65);
+
+        c.font = 'bold 22px "JetBrains Mono", monospace';
+        c.fillText('AO  DO  GND  VCC', 115, 468);
+
+        c.font = '16px "JetBrains Mono", monospace';
+        c.fillText('DOUT_LED', 95, 110);
+        c.fillText('POWER_LED', 315, 110);
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.anisotropy = 8;
+        return tex;
+      }
+
+      // Malla de acero inoxidable del sensor MQ-7
+      function createSteelMeshTexture() {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 512;
+        const c = canvas.getContext('2d');
+
+        c.fillStyle = '#262A32';
+        c.fillRect(0, 0, 512, 512);
+
+        const step = 10;
+        for (let y = 0; y < 512; y += step) {
+          for (let x = 0; x < 512; x += step) {
+            c.fillStyle = '#94A3B8';
+            c.fillRect(x, y + 2, step - 2, 3.5);
+            c.fillStyle = '#E2E8F0';
+            c.fillRect(x + 2, y, 3.5, step - 2);
+            c.fillStyle = 'rgba(0,0,0,0.5)';
+            c.fillRect(x + 5, y + 5, 3.5, 3.5);
+          }
+        }
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(4, 4);
+        tex.anisotropy = 8;
+        return tex;
+      }
+
+      // Textura superior del buzzer piezoeléctrico
+      function createBuzzerTopTexture() {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 512;
+        const c = canvas.getContext('2d');
+
+        c.fillStyle = '#16181D';
+        c.fillRect(0, 0, 512, 512);
+
+        for (let i = 0; i < 5000; i++) {
+          c.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.18)';
+          c.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+        }
+
+        const px = 385;
+        const py = 256;
+        c.strokeStyle = '#3F4451';
+        c.lineWidth = 6;
+        c.beginPath();
+        c.arc(px, py, 42, 0, Math.PI * 2);
+        c.stroke();
+
+        c.fillStyle = '#4B5262';
+        c.fillRect(px - 22, py - 4, 44, 8);
+        c.fillRect(px - 4, py - 22, 8, 44);
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.anisotropy = 8;
+        return tex;
+      }
+
+      // Gráficos grabados en la tapa 100% PLA rojo
+      function createLidGraphicsTexture() {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1024;
+        canvas.height = 512;
+        const c = canvas.getContext('2d');
+
+        c.fillStyle = '#D91C17';
+        c.fillRect(0, 0, 1024, 512);
+
+        for (let y = 0; y < 512; y += 3) {
+          c.fillStyle = y % 6 === 0 ? 'rgba(255,130,120,0.16)' : 'rgba(80,4,4,0.22)';
+          c.fillRect(0, y, 1024, 1.5);
+        }
+
+        c.fillStyle = '#F8FAFC';
+        c.font = '800 32px "JetBrains Mono", monospace';
+        c.textAlign = 'left';
+        c.fillText('CERO CO', 48, 56);
+
+        c.fillStyle = 'rgba(255,255,255,0.72)';
+        c.font = '600 13px "JetBrains Mono", monospace';
+        c.fillText('DETECTOR CO · ESP8266 + MQ-7', 48, 80);
+
+        c.strokeStyle = 'rgba(255,255,255,0.28)';
+        c.lineWidth = 2;
+        c.strokeRect(46, 300, 210, 165);
+
+        c.fillStyle = '#F8FAFC';
+        c.font = '700 15px "JetBrains Mono", monospace';
+        c.textAlign = 'left';
+        c.fillText('NORMAL', 105, 344);
+        c.fillText('ALERTA', 105, 386);
+        c.fillText('PELIGRO', 105, 428);
+
+        c.fillStyle = 'rgba(255,255,255,0.75)';
+        c.font = '600 12px "JetBrains Mono", monospace';
+        c.textAlign = 'center';
+        c.fillText('DHT11', 640, 178);
+        c.fillText('BUZZER', 855, 178);
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.anisotropy = 8;
+        return tex;
+      }
+
+      // Construcción de una resistencia axial con bandas de código de color
+      function createResistorMesh(bands) {
+        const resGroup = new THREE.Group();
+        const bodyMat = new THREE.MeshStandardMaterial({
+          color: 0xe3cba8,
+          roughness: 0.45,
+          metalness: 0.05,
+          envMapIntensity: 0.5
+        });
+        const wireMat = new THREE.MeshStandardMaterial({
+          color: 0xcbd5e1,
+          roughness: 0.25,
+          metalness: 0.88
+        });
+
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.28, 16), bodyMat);
+        body.rotation.z = Math.PI / 2;
+        body.castShadow = true;
+        resGroup.add(body);
+
+        const bandX = [-0.075, -0.025, 0.025, 0.085];
+        bands.forEach((col, i) => {
+          const bMat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.4 });
+          const band = new THREE.Mesh(new THREE.CylinderGeometry(0.057, 0.057, 0.024, 16), bMat);
+          band.rotation.z = Math.PI / 2;
+          band.position.x = bandX[i];
+          resGroup.add(band);
+        });
+
+        const leadGeo = new THREE.CylinderGeometry(0.012, 0.012, 0.14, 8);
+        const l1 = new THREE.Mesh(leadGeo, wireMat);
+        l1.rotation.z = Math.PI / 2;
+        l1.position.x = -0.2;
+        const l2 = new THREE.Mesh(leadGeo, wireMat);
+        l2.rotation.z = Math.PI / 2;
+        l2.position.x = 0.2;
+        resGroup.add(l1, l2);
+
+        return resGroup;
+      }
+
+      // Construcción de un LED difuso de 5 mm con halo luminoso
+      function createLEDUnit(colorHex, emissiveHex, initialOn) {
+        const g = new THREE.Group();
+
+        const baseMat = new THREE.MeshStandardMaterial({
+          color: colorHex,
+          roughness: 0.35,
+          metalness: 0.05,
+          emissive: emissiveHex,
+          emissiveIntensity: initialOn ? 1.85 : 0.04,
+          envMapIntensity: 0.6
+        });
+
+        const coreMat = new THREE.MeshBasicMaterial({
+          color: colorHex
+        });
+
+        const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.088, 0.17, 20), baseMat);
+        cyl.position.y = 0.085;
+        cyl.castShadow = true;
+        g.add(cyl);
+
+        const dome = new THREE.Mesh(new THREE.SphereGeometry(0.088, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2), baseMat);
+        dome.position.y = 0.17;
+        dome.castShadow = true;
+        g.add(dome);
+
+        const core = new THREE.Mesh(new THREE.SphereGeometry(0.052, 14, 14), coreMat);
+        core.position.y = 0.16;
+        g.add(core);
+
+        const rim = new THREE.Mesh(
+          new THREE.TorusGeometry(0.091, 0.012, 10, 24),
+          new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.45 })
+        );
+        rim.rotation.x = Math.PI / 2;
+        rim.position.y = 0.012;
+        g.add(rim);
+
+        const haloMat = new THREE.MeshBasicMaterial({
+          color: colorHex,
+          transparent: true,
+          opacity: initialOn ? 0.22 : 0.0,
+          depthWrite: false
+        });
+        const halo = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 16), haloMat);
+        halo.position.y = 0.16;
+        g.add(halo);
+
+        return { group: g, mat: baseMat, coreMat: coreMat, haloMat: haloMat, haloMesh: halo };
+      }
+
+      // Inicializa escena, iluminación, modelo PLA, PCB y componentes
+      function initThreeScene() {
+        twin3D.scene = new THREE.Scene();
+        twin3D.scene.background = null;
+
+        const w = wrap.clientWidth || 800;
+        const h = wrap.clientHeight || 520;
+        twin3D.camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 100);
+        // Encuadre estándar centrado donde se aprecia completo el dispositivo y su tapa
+        twin3D.camera.position.set(0.0, 7.6, 8.2);
+
+        twin3D.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+        twin3D.renderer.setSize(w, h);
+        twin3D.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        twin3D.renderer.shadowMap.enabled = true;
+        twin3D.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        twin3D.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        twin3D.renderer.toneMappingExposure = 1.08;
+        twin3D.renderer.outputEncoding = THREE.sRGBEncoding;
+
+        wrap.innerHTML = '';
+        wrap.appendChild(twin3D.renderer.domElement);
+
+        twin3D.envMap = buildStudioEnvMap3D(twin3D.renderer);
+        twin3D.scene.environment = twin3D.envMap;
+
+        twin3D.controls = new THREE.OrbitControls(twin3D.camera, twin3D.renderer.domElement);
+        twin3D.controls.enableDamping = true;
+        twin3D.controls.dampingFactor = 0.065;
+        twin3D.controls.enableRotate = true;
+        twin3D.controls.enableZoom = true;
+        twin3D.controls.enablePan = true;
+        twin3D.controls.target.set(0, 0.5, 0);
+        twin3D.controls.minDistance = twin3D.MIN_DIST;
+        twin3D.controls.maxDistance = twin3D.MAX_DIST;
+        twin3D.controls.maxPolarAngle = Math.PI * 0.485;
+
+        const ambient = new THREE.AmbientLight(0xdbeafe, 0.65);
+        twin3D.scene.add(ambient);
+
+        const keyLight = new THREE.DirectionalLight(0xfffbeb, 1.55);
+        keyLight.position.set(4.5, 9.5, 6.0);
+        keyLight.castShadow = true;
+        keyLight.shadow.mapSize.width = 2048;
+        keyLight.shadow.mapSize.height = 2048;
+        keyLight.shadow.camera.near = 1;
+        keyLight.shadow.camera.far = 25;
+        const d = 6.5;
+        keyLight.shadow.camera.left = -d;
+        keyLight.shadow.camera.right = d;
+        keyLight.shadow.camera.top = d;
+        keyLight.shadow.camera.bottom = -d;
+        keyLight.shadow.bias = -0.0004;
+        twin3D.scene.add(keyLight);
+
+        const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.55);
+        rimLight.position.set(-6.0, 5.0, -5.0);
+        twin3D.scene.add(rimLight);
+
+        const fillLight = new THREE.PointLight(0xffffff, 0.5, 16);
+        fillLight.position.set(0, 3.5, 4.0);
+        twin3D.scene.add(fillLight);
+
+        const floorGeo = new THREE.PlaneGeometry(30, 30);
+        const floorMat = new THREE.ShadowMaterial({ opacity: 0.28 });
+        const floorMesh = new THREE.Mesh(floorGeo, floorMat);
+        floorMesh.rotation.x = -Math.PI / 2;
+        floorMesh.position.y = -0.01;
+        floorMesh.receiveShadow = true;
+        twin3D.scene.add(floorMesh);
+
+        twin3D.rootGroup = new THREE.Group();
+        twin3D.scene.add(twin3D.rootGroup);
+
+        const plaTex = createRed3DPrintTexture(false);
+        const plaFloorTex = createRed3DPrintTexture(true);
+
+        const plaMat = new THREE.MeshStandardMaterial({
+          color: 0xe6211c,
+          map: plaTex,
+          roughness: 0.42,
+          metalness: 0.04,
+          envMapIntensity: 0.55
+        });
+
+        const plaFloorMat = new THREE.MeshStandardMaterial({
+          color: 0xe6211c,
+          map: plaFloorTex,
+          roughness: 0.46,
+          metalness: 0.04,
+          envMapIntensity: 0.5
+        });
+
+        // --- 1. CARCASA INFERIOR PLA ROJO ---
+        twin3D.caseGroup = new THREE.Group();
+        twin3D.rootGroup.add(twin3D.caseGroup);
+
+        const boxW = 7.6;
+        const boxD = 5.2;
+        const wallH = 1.45;
+        const wallT = 0.24;
+
+        const basePlate = new THREE.Mesh(new THREE.BoxGeometry(boxW, 0.22, boxD), plaFloorMat);
+        basePlate.position.y = 0.11;
+        basePlate.castShadow = true;
+        basePlate.receiveShadow = true;
+        twin3D.caseGroup.add(basePlate);
+
+        const backWall = new THREE.Mesh(new THREE.BoxGeometry(boxW, wallH, wallT), plaMat);
+        backWall.position.set(0, 0.22 + wallH / 2, -boxD / 2 + wallT / 2);
+        backWall.castShadow = true;
+        backWall.receiveShadow = true;
+        twin3D.caseGroup.add(backWall);
+
+        const frontWall = new THREE.Mesh(new THREE.BoxGeometry(boxW, wallH, wallT), plaMat);
+        frontWall.position.set(0, 0.22 + wallH / 2, boxD / 2 - wallT / 2);
+        frontWall.castShadow = true;
+        frontWall.receiveShadow = true;
+        twin3D.caseGroup.add(frontWall);
+
+        const leftWall = new THREE.Mesh(new THREE.BoxGeometry(wallT, wallH, boxD - wallT * 2), plaMat);
+        leftWall.position.set(-boxW / 2 + wallT / 2, 0.22 + wallH / 2, 0);
+        leftWall.castShadow = true;
+        leftWall.receiveShadow = true;
+        twin3D.caseGroup.add(leftWall);
+
+        const rightWall = new THREE.Mesh(new THREE.BoxGeometry(wallT, wallH, boxD - wallT * 2), plaMat);
+        rightWall.position.set(boxW / 2 - wallT / 2, 0.22 + wallH / 2, 0);
+        rightWall.castShadow = true;
+        rightWall.receiveShadow = true;
+        twin3D.caseGroup.add(rightWall);
+
+        const postPositions = [
+          [-boxW / 2 + 0.34, -boxD / 2 + 0.34],
+          [boxW / 2 - 0.34, -boxD / 2 + 0.34],
+          [-boxW / 2 + 0.34, boxD / 2 - 0.34],
+          [boxW / 2 - 0.34, boxD / 2 - 0.34]
+        ];
+        postPositions.forEach(([px, pz]) => {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.32, 16), plaMat);
+          post.position.set(px, 0.38, pz);
+          post.castShadow = true;
+          twin3D.caseGroup.add(post);
+        });
+
+        // --- 1B. TAPA SUPERIOR 100% PLA ---
+        twin3D.lidGroup = new THREE.Group();
+        twin3D.lidGroup.position.set(0, 1.67, 0);
+        twin3D.rootGroup.add(twin3D.lidGroup);
+
+        const lidTopTex = createLidGraphicsTexture();
+        const lidTopMat = new THREE.MeshStandardMaterial({
+          map: lidTopTex,
+          roughness: 0.42,
+          metalness: 0.04,
+          envMapIntensity: 0.55
+        });
+
+        const lidMaterials = [plaMat, plaMat, lidTopMat, plaMat, plaMat, plaMat];
+        const lidPlate = new THREE.Mesh(new THREE.BoxGeometry(boxW + 0.04, 0.14, boxD + 0.04), lidMaterials);
+        lidPlate.position.y = 0.07;
+        lidPlate.castShadow = true;
+        lidPlate.receiveShadow = true;
+        twin3D.lidGroup.add(lidPlate);
+
+        const lipDepth = 0.16;
+        const lipT = 0.11;
+        const lipBack = new THREE.Mesh(new THREE.BoxGeometry(boxW - 0.46, lipDepth, lipT), plaMat);
+        lipBack.position.set(0, -lipDepth / 2, -boxD / 2 + 0.25);
+        twin3D.lidGroup.add(lipBack);
+
+        const lipFront = new THREE.Mesh(new THREE.BoxGeometry(boxW - 0.46, lipDepth, lipT), plaMat);
+        lipFront.position.set(0, -lipDepth / 2, boxD / 2 - 0.25);
+        twin3D.lidGroup.add(lipFront);
+
+        const lipLeft = new THREE.Mesh(new THREE.BoxGeometry(lipT, lipDepth, boxD - 0.56), plaMat);
+        lipLeft.position.set(-boxW / 2 + 0.25, -lipDepth / 2, 0);
+        twin3D.lidGroup.add(lipLeft);
+
+        const lipRight = new THREE.Mesh(new THREE.BoxGeometry(lipT, lipDepth, boxD - 0.56), plaMat);
+        lipRight.position.set(boxW / 2 - 0.25, -lipDepth / 2, 0);
+        twin3D.lidGroup.add(lipRight);
+
+        const ventSlotGeo = new THREE.BoxGeometry(0.11, 0.18, 0.06);
+        for (let i = 0; i < 6; i++) {
+          const slot = new THREE.Mesh(ventSlotGeo, plaMat);
+          slot.position.set(2.12 + i * 0.16, 0.07, 0.88);
+          twin3D.lidGroup.add(slot);
+        }
+
+        const ledHoleGeo = new THREE.CylinderGeometry(0.135, 0.135, 0.18, 20);
+        [0.42, 0.0, -0.42].forEach((lz) => {
+          const collar = new THREE.Mesh(ledHoleGeo, plaMat);
+          collar.position.set(-1.14, 0.07, lz);
+          twin3D.lidGroup.add(collar);
+        });
+
+        const buzzerHole = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.18, 24), plaMat);
+        buzzerHole.position.set(2.9, 0.07, -1.04);
+        twin3D.lidGroup.add(buzzerHole);
+
+        const dhtHole = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.18, 0.42), plaMat);
+        dhtHole.position.set(1.48, 0.07, -1.16);
+        twin3D.lidGroup.add(dhtHole);
+
+        // --- 2. PLACA PERFORADA ---
+        twin3D.boardGroup = new THREE.Group();
+        twin3D.boardGroup.position.set(0.12, 0.42, 0.02);
+        twin3D.rootGroup.add(twin3D.boardGroup);
+
+        const perfTex = createPerfboardTexture();
+        const perfMat = new THREE.MeshStandardMaterial({
+          map: perfTex,
+          roughness: 0.48,
+          metalness: 0.12,
+          envMapIntensity: 0.5
+        });
+
+        const perfBoard = new THREE.Mesh(new THREE.BoxGeometry(6.35, 0.12, 3.85), perfMat);
+        perfBoard.position.y = 0.06;
+        perfBoard.castShadow = true;
+        perfBoard.receiveShadow = true;
+        twin3D.boardGroup.add(perfBoard);
+
+        // --- 3. ESP8266 NODEMCU LOLIN V3 ---
+        twin3D.espGroup = new THREE.Group();
+        twin3D.espGroup.position.set(-2.22, 0.12, -0.05);
+        twin3D.boardGroup.add(twin3D.espGroup);
+
+        const espPcbTex = createESP8266PCBTexture();
+        const espDarkMat = new THREE.MeshStandardMaterial({ color: 0x09182e, roughness: 0.45, metalness: 0.1 });
+        const espPcbTopMat = new THREE.MeshStandardMaterial({ map: espPcbTex, roughness: 0.38, metalness: 0.15 });
+        const espMats = [espDarkMat, espDarkMat, espPcbTopMat, espDarkMat, espDarkMat, espDarkMat];
+
+        const espPcb = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.09, 2.75), espMats);
+        espPcb.position.y = 0.045;
+        espPcb.castShadow = true;
+        espPcb.receiveShadow = true;
+        twin3D.espGroup.add(espPcb);
+
+        const headerMat = new THREE.MeshStandardMaterial({ color: 0x111318, roughness: 0.5 });
+        const pinGoldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.25, metalness: 0.9 });
+        [-0.63, 0.63].forEach((hx) => {
+          const row = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 2.52), headerMat);
+          row.position.set(hx, 0.13, -0.05);
+          twin3D.espGroup.add(row);
+
+          for (let i = 0; i < 15; i++) {
+            const p = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.15, 8), pinGoldMat);
+            p.position.set(hx, 0.14, -1.23 + i * 0.168);
+            twin3D.espGroup.add(p);
+          }
+        });
+
+        const shieldTex = createESP12ShieldTexture();
+        const shieldMat = new THREE.MeshStandardMaterial({
+          map: shieldTex,
+          roughness: 0.26,
+          metalness: 0.86,
+          envMapIntensity: 1.15
+        });
+        const metalSideMat = new THREE.MeshStandardMaterial({
+          color: 0xcbd5e1,
+          roughness: 0.28,
+          metalness: 0.88,
+          envMapIntensity: 1.1
+        });
+        const shieldMats = [metalSideMat, metalSideMat, shieldMat, metalSideMat, metalSideMat, metalSideMat];
+
+        const espShield = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.14, 1.16), shieldMats);
+        espShield.position.set(0, 0.16, -0.58);
+        espShield.castShadow = true;
+        twin3D.espGroup.add(espShield);
+
+        const antMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
+        const antTrace = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.02, 0.22), antMat);
+        antTrace.position.set(0, 0.1, -1.24);
+        twin3D.espGroup.add(antTrace);
+
+        const usbMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.25, metalness: 0.9 });
+        const usbPort = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.16, 0.34), usbMat);
+        usbPort.position.set(-0.24, 0.17, 1.24);
+        twin3D.espGroup.add(usbPort);
+
+        const btnMat = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.35, metalness: 0.7 });
+        [-0.44, 0.44].forEach((bx) => {
+          const btn = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.11, 0.18), btnMat);
+          btn.position.set(bx, 0.14, 1.12);
+          twin3D.espGroup.add(btn);
+        });
+
+        const cpChip = new THREE.Mesh(
+          new THREE.BoxGeometry(0.26, 0.05, 0.26),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 })
+        );
+        cpChip.position.set(0.18, 0.115, 0.78);
+        twin3D.espGroup.add(cpChip);
+
+        twin3D.espD4LedMat = new THREE.MeshStandardMaterial({
+          color: 0x38bdf8,
+          emissive: 0x0ea5e9,
+          emissiveIntensity: 0.05,
+          roughness: 0.3
+        });
+        const d4LedMesh = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.05, 0.12), twin3D.espD4LedMat);
+        d4LedMesh.position.set(0.34, 0.115, 0.22);
+        twin3D.espGroup.add(d4LedMesh);
+
+        twin3D.espD4Light = new THREE.PointLight(0x38bdf8, 0, 2.2);
+        twin3D.espD4Light.position.set(0.34, 0.35, 0.22);
+        twin3D.espGroup.add(twin3D.espD4Light);
+
+        // --- 4. SENSOR MQ-7 ---
+        twin3D.mq7Group = new THREE.Group();
+        twin3D.mq7Group.position.set(2.12, 0.12, 0.68);
+        twin3D.boardGroup.add(twin3D.mq7Group);
+
+        const mqPcbTex = createMQ7PCBTexture();
+        const mqBlueSide = new THREE.MeshStandardMaterial({ color: 0x0a58ca, roughness: 0.42, metalness: 0.1 });
+        const mqTopMat = new THREE.MeshStandardMaterial({ map: mqPcbTex, roughness: 0.38, metalness: 0.15 });
+        const mqPcbMats = [mqBlueSide, mqBlueSide, mqTopMat, mqBlueSide, mqBlueSide, mqBlueSide];
+
+        const mqPcb = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.09, 1.18), mqPcbMats);
+        mqPcb.position.y = 0.045;
+        mqPcb.castShadow = true;
+        mqPcb.receiveShadow = true;
+        twin3D.mq7Group.add(mqPcb);
+
+        const capRadius = 0.54;
+        const capHeight = 0.44;
+        const capBaseMat = new THREE.MeshStandardMaterial({
+          color: 0x64748b,
+          roughness: 0.35,
+          metalness: 0.78,
+          envMapIntensity: 1.0
+        });
+        const meshTex = createSteelMeshTexture();
+        const capMeshMat = new THREE.MeshStandardMaterial({
+          map: meshTex,
+          bumpMap: meshTex,
+          bumpScale: 0.02,
+          roughness: 0.32,
+          metalness: 0.85,
+          envMapIntensity: 1.1
+        });
+
+        const capBody = new THREE.Mesh(new THREE.CylinderGeometry(capRadius, capRadius, capHeight, 36), capBaseMat);
+        capBody.position.set(0.24, 0.09 + capHeight / 2, -0.02);
+        capBody.castShadow = true;
+        twin3D.mq7Group.add(capBody);
+
+        const capTop = new THREE.Mesh(new THREE.CylinderGeometry(capRadius * 0.96, capRadius * 0.96, 0.03, 36), capMeshMat);
+        capTop.position.set(0.24, 0.09 + capHeight + 0.01, -0.02);
+        capTop.castShadow = true;
+        twin3D.mq7Group.add(capTop);
+
+        const potGroup = new THREE.Group();
+        potGroup.position.set(-0.56, 0.16, -0.24);
+        const potBody = new THREE.Mesh(
+          new THREE.BoxGeometry(0.34, 0.14, 0.34),
+          new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.4 })
+        );
+        potBody.castShadow = true;
+        const potScrew = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.09, 0.09, 0.03, 16),
+          new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.3, metalness: 0.8 })
+        );
+        potScrew.position.y = 0.08;
+        potGroup.add(potBody, potScrew);
+        twin3D.mq7Group.add(potGroup);
+
+        const opAmp = new THREE.Mesh(
+          new THREE.BoxGeometry(0.24, 0.07, 0.18),
+          new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.5 })
+        );
+        opAmp.position.set(-0.54, 0.12, 0.24);
+        twin3D.mq7Group.add(opAmp);
+
+        twin3D.mqDoutLedMat = new THREE.MeshStandardMaterial({
+          color: 0xef4444,
+          emissive: 0xdc2626,
+          emissiveIntensity: 1.5
+        });
+        const mqDoutLed = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.05, 0.07), twin3D.mqDoutLedMat);
+        mqDoutLed.position.set(-0.32, 0.115, -0.42);
+        twin3D.mq7Group.add(mqDoutLed);
+
+        const mqPwrLed = new THREE.Mesh(
+          new THREE.BoxGeometry(0.09, 0.05, 0.07),
+          new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x16a34a, emissiveIntensity: 1.4 })
+        );
+        mqPwrLed.position.set(0.72, 0.115, -0.42);
+        twin3D.mq7Group.add(mqPwrLed);
+
+        // --- 5. SENSOR DHT11 ---
+        twin3D.dhtGroup = new THREE.Group();
+        twin3D.dhtGroup.position.set(1.36, 0.12, -1.18);
+        twin3D.boardGroup.add(twin3D.dhtGroup);
+
+        const dhtMat = new THREE.MeshStandardMaterial({
+          color: 0x0ea5e9,
+          roughness: 0.42,
+          metalness: 0.05,
+          envMapIntensity: 0.55
+        });
+        const dhtBody = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.64, 0.44), dhtMat);
+        dhtBody.position.y = 0.32;
+        dhtBody.castShadow = true;
+        dhtBody.receiveShadow = true;
+        twin3D.dhtGroup.add(dhtBody);
+
+        const slotMat = new THREE.MeshStandardMaterial({ color: 0x0369a1, roughness: 0.6 });
+        for (let row = 0; row < 4; row++) {
+          for (let col = 0; col < 3; col++) {
+            const vent = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, 0.04), slotMat);
+            vent.position.set(-0.14 + col * 0.14, 0.22 + row * 0.12, 0.22);
+            twin3D.dhtGroup.add(vent);
+          }
+        }
+
+        // --- 6. BUZZER PIEZOELÉCTRICO ---
+        twin3D.buzzerGroup = new THREE.Group();
+        twin3D.buzzerGroup.position.set(2.78, 0.12, -1.06);
+        twin3D.boardGroup.add(twin3D.buzzerGroup);
+
+        const buzTopTex = createBuzzerTopTexture();
+        const buzSideMat = new THREE.MeshStandardMaterial({ color: 0x14161a, roughness: 0.48, metalness: 0.12 });
+        const buzTopMat = new THREE.MeshStandardMaterial({ map: buzTopTex, roughness: 0.45, metalness: 0.15 });
+        const buzMats = [buzSideMat, buzTopMat, buzSideMat];
+
+        const buzCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.54, 32), buzMats);
+        buzCyl.position.y = 0.27;
+        buzCyl.castShadow = true;
+        buzCyl.receiveShadow = true;
+        twin3D.buzzerGroup.add(buzCyl);
+
+        const buzHole = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.065, 0.065, 0.03, 16),
+          new THREE.MeshBasicMaterial({ color: 0x050507 })
+        );
+        buzHole.position.y = 0.545;
+        twin3D.buzzerGroup.add(buzHole);
+
+        const waveMat = new THREE.MeshBasicMaterial({
+          color: 0xf87171,
+          transparent: true,
+          opacity: 0.0,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+        twin3D.buzzerWaveMesh = new THREE.Mesh(new THREE.RingGeometry(0.52, 0.62, 32), waveMat);
+        twin3D.buzzerWaveMesh.rotation.x = -Math.PI / 2;
+        twin3D.buzzerWaveMesh.position.y = 0.58;
+        twin3D.buzzerGroup.add(twin3D.buzzerWaveMesh);
+
+        // --- 7. LEDS DE ESTADO + RESISTENCIAS 220 Ω ---
+        twin3D.ledsGroup = new THREE.Group();
+        twin3D.ledsGroup.position.set(-1.26, 0.12, 0.02);
+        twin3D.boardGroup.add(twin3D.ledsGroup);
+
+        const greenObj = createLEDUnit(0x22c55e, 0x16a34a, false);
+        greenObj.group.position.set(0, 0, 0.4);
+        twin3D.greenLedMat = greenObj.mat;
+        twin3D.greenCoreMat = greenObj.coreMat;
+        twin3D.greenHaloMesh = greenObj.haloMesh;
+        twin3D.ledsGroup.add(greenObj.group);
+
+        const yellowObj = createLEDUnit(0xfacc15, 0xeab308, false);
+        yellowObj.group.position.set(0, 0, -0.02);
+        twin3D.yellowLedMat = yellowObj.mat;
+        twin3D.yellowCoreMat = yellowObj.coreMat;
+        twin3D.yellowHaloMesh = yellowObj.haloMesh;
+        twin3D.ledsGroup.add(yellowObj.group);
+
+        const redObj = createLEDUnit(0xef4444, 0xdc2626, true);
+        redObj.group.position.set(0, 0, -0.44);
+        twin3D.redLedMat = redObj.mat;
+        twin3D.redCoreMat = redObj.coreMat;
+        twin3D.redHaloMesh = redObj.haloMesh;
+        twin3D.ledsGroup.add(redObj.group);
+
+        const RED_B = 0xdc2626;
+        const BRN_B = 0x78350f;
+        const GLD_B = 0xeab308;
+
+        const r1 = createResistorMesh([RED_B, RED_B, BRN_B, GLD_B]);
+        r1.position.set(0.45, 0.12, 0.4);
+        r1.rotation.y = 0.15;
+
+        const r2 = createResistorMesh([RED_B, RED_B, BRN_B, GLD_B]);
+        r2.position.set(0.45, 0.12, -0.02);
+        r2.rotation.y = -0.1;
+
+        const r3 = createResistorMesh([RED_B, RED_B, BRN_B, GLD_B]);
+        r3.position.set(0.45, 0.12, -0.44);
+        r3.rotation.y = 0.08;
+
+        twin3D.ledsGroup.add(r1, r2, r3);
+
+        const wireColors = [0xef4444, 0xeab308, 0x22c55e, 0x38bdf8, 0xf97316];
+        const wirePaths = [
+          [new THREE.Vector3(-1.55, 0.14, 0.42), new THREE.Vector3(-1.38, 0.22, 0.42), new THREE.Vector3(-1.26, 0.14, 0.42)],
+          [new THREE.Vector3(-1.55, 0.14, 0.0), new THREE.Vector3(-1.38, 0.22, -0.02), new THREE.Vector3(-1.26, 0.14, -0.02)],
+          [new THREE.Vector3(-1.55, 0.14, -0.42), new THREE.Vector3(-1.38, 0.22, -0.44), new THREE.Vector3(-1.26, 0.14, -0.44)],
+          [new THREE.Vector3(0.4, 0.14, -1.1), new THREE.Vector3(0.9, 0.26, -1.15), new THREE.Vector3(1.36, 0.14, -1.18)],
+          [new THREE.Vector3(1.6, 0.14, -0.6), new THREE.Vector3(2.2, 0.25, -0.85), new THREE.Vector3(2.78, 0.14, -1.06)]
+        ];
+        wirePaths.forEach((pts, idx) => {
+          const curve = new THREE.CatmullRomCurve3(pts);
+          const tubeGeo = new THREE.TubeGeometry(curve, 16, 0.022, 8, false);
+          const tubeMat = new THREE.MeshStandardMaterial({ color: wireColors[idx], roughness: 0.4 });
+          const tube = new THREE.Mesh(tubeGeo, tubeMat);
+          tube.castShadow = true;
+          twin3D.boardGroup.add(tube);
+        });
+
+        twin3D.greenLight = new THREE.PointLight(0x22c55e, 0, 2.5);
+        twin3D.greenLight.position.set(-1.26, 0.55, 0.42);
+        twin3D.boardGroup.add(twin3D.greenLight);
+
+        twin3D.yellowLight = new THREE.PointLight(0xfacc15, 0, 2.5);
+        twin3D.yellowLight.position.set(-1.26, 0.55, 0.0);
+        twin3D.boardGroup.add(twin3D.yellowLight);
+
+        twin3D.redLight = new THREE.PointLight(0xef4444, 1.6, 2.8);
+        twin3D.redLight.position.set(-1.26, 0.55, -0.42);
+        twin3D.boardGroup.add(twin3D.redLight);
+
+        sync3DWithTelemetry();
+      }
+
+      // Sincroniza LEDs, halos, luces y badge con el estado de PPM, LED D4 y Buzzer
+      function sync3DWithTelemetry() {
+        const ppmVal = simState.ppm;
+        let level = 'SAFE';
+        if (ppmVal >= simState.critThreshold) level = 'CRITICAL';
+        else if (ppmVal >= simState.warnThreshold) level = 'WARNING';
+        simState.currentLevel = level;
+
+        const isSafe = level === 'SAFE';
+        const isWarn = level === 'WARNING';
+        const isCrit = level === 'CRITICAL';
+
+        if (twin3D.greenLedMat) {
+          twin3D.greenLedMat.emissiveIntensity = isSafe ? 1.85 : 0.04;
+          twin3D.greenHaloMesh.material.opacity = isSafe ? 0.22 : 0.0;
+          twin3D.greenLight.intensity = isSafe ? 1.5 : 0;
+        }
+        if (twin3D.yellowLedMat) {
+          twin3D.yellowLedMat.emissiveIntensity = isWarn ? 1.95 : 0.04;
+          twin3D.yellowHaloMesh.material.opacity = isWarn ? 0.24 : 0.0;
+          twin3D.yellowLight.intensity = isWarn ? 1.6 : 0;
+        }
+        if (twin3D.redLedMat) {
+          twin3D.redLedMat.emissiveIntensity = isCrit ? 2.1 : 0.04;
+          twin3D.redHaloMesh.material.opacity = isCrit ? 0.28 : 0.0;
+          twin3D.redLight.intensity = isCrit ? 1.8 : 0;
+        }
+        if (twin3D.mqDoutLedMat) {
+          twin3D.mqDoutLedMat.emissiveIntensity = (isWarn || isCrit) ? 1.6 : 0.05;
+        }
+
+        const d4On = !!simState.ledActive;
+        if (twin3D.espD4LedMat) {
+          twin3D.espD4LedMat.emissiveIntensity = d4On ? 2.2 : 0.04;
+        }
+        if (twin3D.espD4Light) {
+          twin3D.espD4Light.intensity = d4On ? 1.4 : 0;
+        }
+
+        const dot = document.getElementById('hud3d-sync-dot');
+        const txt = document.getElementById('hud3d-sync-text');
+        if (dot && txt) {
+          dot.className = 'w-2 h-2 rounded-full ' + (
+            isCrit ? 'bg-red-500 shadow-[0_0_8px_#ef4444]' :
+            isWarn ? 'bg-amber-400 shadow-[0_0_8px_#facc15]' :
+            'bg-emerald-400 shadow-[0_0_8px_#4ade80]'
+          );
+          txt.textContent = `SYNC: ${ppmVal} PPM · LED D4 ${d4On ? 'ON' : 'OFF'}`;
+        }
+      }
+
+      // Conecta los controles de interfaz del Gemelo Digital 3D
+      function bind3DUIControls() {
+        const ppmSlider = document.getElementById('demo3d-ppm');
+        const ppmVal = document.getElementById('demo3d-ppm-val');
+        const btnLedD4 = document.getElementById('demo3d-led-d4');
+        const btnMute = document.getElementById('demo3d-mute');
+
+        if (ppmSlider && ppmVal) {
+          ppmSlider.addEventListener('input', () => {
+            simState.ppm = parseInt(ppmSlider.value, 10) || 0;
+            ppmVal.textContent = `${simState.ppm} PPM`;
+            ppmVal.className = 'font-mono-tech font-bold ' + (
+              simState.ppm >= simState.critThreshold ? 'text-red-400' :
+              simState.ppm >= simState.warnThreshold ? 'text-amber-300' :
+              'text-emerald-400'
+            );
+            sync3DWithTelemetry();
+          });
+        }
+
+        if (btnLedD4) {
+          btnLedD4.addEventListener('click', () => {
+            simState.ledActive = !simState.ledActive;
+            btnLedD4.textContent = `LED D4: ${simState.ledActive ? 'ON' : 'OFF'}`;
+            btnLedD4.className = simState.ledActive
+              ? 'px-2.5 py-1 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-mono-tech text-[11px] cursor-pointer'
+              : 'px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 font-mono-tech text-[11px] cursor-pointer';
+            sync3DWithTelemetry();
+          });
+        }
+
+        if (btnMute) {
+          btnMute.addEventListener('click', () => {
+            simState.isSilenced = !simState.isSilenced;
+            btnMute.textContent = `Buzzer: ${simState.isSilenced ? 'SILENCIADO' : 'ACTIVO'}`;
+          });
+        }
+
+        const btnLid = document.getElementById('btn3d-lid');
+        if (btnLid) {
+          btnLid.addEventListener('click', () => {
+            twin3D.isLidOpen = !twin3D.isLidOpen;
+            if (twin3D.isLidOpen) {
+              btnLid.textContent = 'Poner Tapa';
+              btnLid.className = 'px-3.5 py-1.5 rounded-xl text-[11px] font-mono-tech bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 border border-amber-500/40 transition cursor-pointer';
+            } else {
+              btnLid.textContent = 'Quitar Tapa';
+              btnLid.className = 'px-3.5 py-1.5 rounded-xl text-[11px] font-mono-tech bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 border border-emerald-500/40 transition cursor-pointer';
+            }
+          });
+        }
+      }
+
+      // Bucle principal de animación WebGL
+      const clock3D = new THREE.Clock();
+      function animate3D() {
+        requestAnimationFrame(animate3D);
+        const dt = Math.min(clock3D.getDelta(), 0.05);
+        const elapsed = clock3D.getElapsedTime();
+
+        const targetLid = twin3D.isLidOpen ? 1 : 0;
+        twin3D.lidProgress += (targetLid - twin3D.lidProgress) * Math.min(1, dt * 8);
+        if (twin3D.lidGroup) {
+          twin3D.lidGroup.position.y = 1.67 + twin3D.lidProgress * 2.45;
+          twin3D.lidGroup.position.x = -0.35 * twin3D.lidProgress;
+          twin3D.lidGroup.rotation.z = 0.14 * twin3D.lidProgress;
+          twin3D.lidGroup.visible = twin3D.lidProgress < 0.995;
+        }
+
+        const pulse = 0.5 + 0.5 * Math.sin(elapsed * 7.5);
+        if (simState.currentLevel === 'CRITICAL' && twin3D.redLedMat) {
+          twin3D.redLedMat.emissiveIntensity = 1.45 + pulse * 1.15;
+          if (twin3D.redHaloMesh) twin3D.redHaloMesh.material.opacity = 0.16 + pulse * 0.16;
+        } else if (simState.currentLevel === 'WARNING' && twin3D.yellowLedMat) {
+          twin3D.yellowLedMat.emissiveIntensity = 1.35 + pulse * 0.9;
+          if (twin3D.yellowHaloMesh) twin3D.yellowHaloMesh.material.opacity = 0.14 + pulse * 0.14;
+        }
+
+        const shouldBuzz = (simState.currentLevel === 'CRITICAL' || simState.currentLevel === 'WARNING') && !simState.isSilenced;
+        if (twin3D.buzzerWaveMesh) {
+          if (shouldBuzz) {
+            const wavePhase = (elapsed * 2.4) % 1;
+            const scale = 0.85 + wavePhase * 1.35;
+            twin3D.buzzerWaveMesh.scale.set(scale, scale, 1);
+            twin3D.buzzerWaveMesh.material.opacity = (1 - wavePhase) * 0.55;
+          } else {
+            twin3D.buzzerWaveMesh.material.opacity = 0;
+          }
+        }
+
+        if (twin3D.controls) twin3D.controls.update();
+
+        if (twin3D.renderer && twin3D.scene && twin3D.camera) {
+          twin3D.renderer.render(twin3D.scene, twin3D.camera);
+        }
+      }
+
+      function resize3DViewer() {
+        if (!twin3D.camera || !twin3D.renderer || !wrap) return;
+        const w = wrap.clientWidth || 800;
+        const h = wrap.clientHeight || 520;
+        twin3D.camera.aspect = w / h;
+        twin3D.camera.updateProjectionMatrix();
+        twin3D.renderer.setSize(w, h);
+      }
+
+      window.addEventListener('resize', resize3DViewer);
+      initThreeScene();
+      bind3DUIControls();
+      animate3D();
+    })();
+  </script>
+</body>
+</html>
